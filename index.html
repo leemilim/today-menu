@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>오늘 뭐 먹지? 🍽️</title>
+<meta name="description" content="결정장애 탈출! 버튼 한 번이면 오늘의 메뉴 완성">
+<meta property="og:title" content="오늘 뭐 먹지? 🍽️">
+<meta property="og:description" content="결정장애 탈출! 버튼 한 번이면 오늘의 메뉴 완성">
+<meta property="og:type" content="website">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/variable/pretendardvariable.css">
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  html, body { font-family: 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif; }
+  body { -webkit-tap-highlight-color: transparent; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50%      { transform: translateY(-10px); }
+  }
+  @keyframes pop {
+    0%   { opacity: 0; transform: scale(0.7) rotate(-6deg); }
+    60%  { opacity: 1; transform: scale(1.08) rotate(2deg); }
+    100% { opacity: 1; transform: scale(1) rotate(0); }
+  }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0) rotate(0); }
+    25%      { transform: translateX(-5px) rotate(-1.5deg); }
+    75%      { transform: translateX(5px)  rotate(1.5deg); }
+  }
+  @keyframes dot {
+    0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+    40%           { transform: scale(1);   opacity: 1; }
+  }
+  @keyframes burst {
+    0%   { opacity: 1; transform: translate(-50%, -50%) scale(0.6); }
+    100% { opacity: 0; transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y))) scale(1.2); }
+  }
+  @keyframes blob {
+    0%, 100% { transform: translate(0, 0) scale(1); }
+    50%      { transform: translate(20px, -30px) scale(1.1); }
+  }
+
+  .animate-fade-up  { animation: fadeUp 0.6s ease-out both; }
+  .animate-float    { animation: float 3s ease-in-out infinite; }
+  .animate-pop      { animation: pop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+  .animate-shake    { animation: shake 0.4s ease-in-out; }
+  .animate-blob     { animation: blob 12s ease-in-out infinite; }
+
+  .delay-100 { animation-delay: 0.1s; }
+  .delay-200 { animation-delay: 0.2s; }
+  .delay-300 { animation-delay: 0.3s; }
+  .delay-400 { animation-delay: 0.4s; }
+
+  .loading-dot { animation: dot 1.2s ease-in-out infinite; }
+  .loading-dot:nth-child(2) { animation-delay: 0.15s; }
+  .loading-dot:nth-child(3) { animation-delay: 0.3s; }
+
+  .burst-piece { animation: burst 0.9s ease-out forwards; }
+</style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-orange-50 via-rose-50 to-amber-100 text-gray-900 overflow-x-hidden">
+
+<!-- 배경 장식 블롭 -->
+<div class="pointer-events-none fixed inset-0 -z-10">
+  <div class="absolute -top-16 -left-16 w-72 h-72 rounded-full bg-orange-200/40 blur-3xl animate-blob"></div>
+  <div class="absolute top-1/2 -right-20 w-80 h-80 rounded-full bg-rose-200/40 blur-3xl animate-blob" style="animation-delay:-4s"></div>
+  <div class="absolute -bottom-20 left-1/3 w-72 h-72 rounded-full bg-amber-200/50 blur-3xl animate-blob" style="animation-delay:-8s"></div>
+</div>
+
+<main class="max-w-md mx-auto px-6 pt-10 pb-8 min-h-screen flex flex-col">
+
+  <!-- 헤더 -->
+  <header class="mb-8">
+    <p id="dateLabel" class="text-sm text-gray-500 animate-fade-up"></p>
+    <h1 class="text-4xl font-bold tracking-tight mt-1 animate-fade-up delay-100">
+      오늘 <span class="bg-gradient-to-br from-orange-500 to-rose-500 bg-clip-text text-transparent">뭐 먹지</span>?
+    </h1>
+    <p class="text-base text-gray-600 mt-2 animate-fade-up delay-200">
+      결정장애 탈출, 버튼 한 번이면 끝.
+    </p>
+  </header>
+
+  <!-- 카드 영역 -->
+  <section class="flex-1 flex items-center justify-center relative">
+    <div id="card"
+         class="relative w-full aspect-[3/4] max-h-[440px] bg-white/90 backdrop-blur rounded-[40px] shadow-xl shadow-orange-300/30 ring-1 ring-white p-6 flex flex-col items-center justify-center text-center animate-fade-up delay-300">
+      <!-- 동적 콘텐츠 -->
+    </div>
+    <div id="burstLayer" class="pointer-events-none absolute inset-0"></div>
+  </section>
+
+  <!-- 액션 버튼 -->
+  <div class="mt-6 space-y-3">
+    <button id="pickBtn"
+            class="w-full py-4 rounded-2xl bg-gradient-to-br from-orange-400 to-orange-600 text-white font-bold text-lg shadow-lg shadow-orange-500/30 hover:scale-[1.02] hover:shadow-xl hover:shadow-orange-500/40 active:scale-95 transition-all duration-200 animate-fade-up delay-400">
+      🎲 오늘의 메뉴 뽑기
+    </button>
+    <button id="shareBtn"
+            class="hidden w-full py-3 rounded-2xl bg-white/80 backdrop-blur text-gray-700 font-semibold ring-1 ring-gray-200 hover:bg-white hover:scale-[1.01] active:scale-95 transition-all duration-200">
+      💌 친구에게 공유하기
+    </button>
+  </div>
+
+  <footer class="mt-6 text-center text-xs text-gray-400">
+    오늘도 맛있는 하루 되세요 🌿
+  </footer>
+</main>
+
+<script>
+// === 데이터 ===
+const foods = [
+  { name: '김치찌개',  emoji: '🍲', desc: '칼칼한 국물에 밥 한 공기 뚝딱',       tags: ['든든한', '한식', '국물'] },
+  { name: '삼겹살',    emoji: '🥓', desc: '지글지글, 오늘은 회식 각',             tags: ['기름진', '한식', '회식'] },
+  { name: '비빔밥',    emoji: '🥗', desc: '쓱쓱 비벼서 한 입, 건강한 만족',        tags: ['건강한', '한식', '담백'] },
+  { name: '제육볶음',  emoji: '🍖', desc: '밥도둑 중의 밥도둑',                   tags: ['매콤한', '한식', '든든'] },
+  { name: '찜닭',      emoji: '🍗', desc: '달달 짭짤, 국물까지 싹싹',              tags: ['달달한', '한식', '공유'] },
+  { name: '감자탕',    emoji: '🍖', desc: '뼈 사이 쏙 빠진 살코기의 맛',           tags: ['얼큰한', '한식', '회식'] },
+  { name: '순대국',    emoji: '🍲', desc: '뜨끈한 국물이 필요한 날',               tags: ['뜨끈한', '한식', '국물'] },
+  { name: '냉면',      emoji: '🧊', desc: '시원한 육수 한 사발',                  tags: ['시원한', '한식', '여름'] },
+  { name: '마라탕',    emoji: '🌶️', desc: '알싸한 매운맛으로 스트레스 해소',       tags: ['매운', '중식', '트렌디'] },
+  { name: '짜장면',    emoji: '🍜', desc: '검은 유혹, 오늘은 짜장각',              tags: ['달달한', '중식', '배달'] },
+  { name: '짬뽕',      emoji: '🍲', desc: '불맛 가득한 해물의 향연',               tags: ['매콤한', '중식', '국물'] },
+  { name: '탕수육',    emoji: '🍤', desc: '부먹? 찍먹? 행복한 고민',               tags: ['바삭한', '중식', '공유'] },
+  { name: '마파두부',  emoji: '🥘', desc: '알싸한 매운맛에 밥 한 그릇',            tags: ['매콤한', '중식', '든든'] },
+  { name: '초밥',      emoji: '🍣', desc: '한 점 한 점 섬세한 정성',               tags: ['담백한', '일식', '고급진'] },
+  { name: '라멘',      emoji: '🍜', desc: '진한 국물에 면발 한가득',               tags: ['진한', '일식', '국물'] },
+  { name: '돈카츠',    emoji: '🍱', desc: '바삭한 겉, 촉촉한 속',                  tags: ['바삭한', '일식', '든든'] },
+  { name: '우동',      emoji: '🍲', desc: '쫄깃한 면발의 정석',                   tags: ['쫄깃한', '일식', '국물'] },
+  { name: '파스타',    emoji: '🍝', desc: '크림이냐 토마토냐, 행복한 고민',         tags: ['로맨틱', '양식', '데이트'] },
+  { name: '피자',      emoji: '🍕', desc: '치즈 쭈욱, 오늘은 피맥',                tags: ['고소한', '양식', '공유'] },
+  { name: '스테이크',  emoji: '🥩', desc: '미디움 레어, 오늘은 특별한 날',          tags: ['기념일', '양식', '고급진'] },
+  { name: '햄버거',    emoji: '🍔', desc: '두툼한 패티에 한 입 크게',              tags: ['든든한', '양식', '간편'] },
+  { name: '샐러드',    emoji: '🥗', desc: '오늘만큼은 가볍게',                    tags: ['가벼운', '건강식', '다이어트'] },
+  { name: '떡볶이',    emoji: '🌶️', desc: '매콤달콤, 국민 간식의 재발견',          tags: ['매콤한', '분식', '달달'] },
+  { name: '김밥',      emoji: '🍙', desc: '간편하지만 진심인 한 줄',               tags: ['간편한', '분식', '든든'] },
+  { name: '라면',      emoji: '🍜', desc: '밤에도 낮에도, 언제나 옳다',            tags: ['간편한', '분식', '국물'] },
+  { name: '쌀국수',    emoji: '🍲', desc: '개운한 국물에 고수 듬뿍',               tags: ['개운한', '동남아', '국물'] },
+  { name: '카레',      emoji: '🍛', desc: '진한 향신료의 깊은 맛',                 tags: ['진한', '인도식', '든든'] },
+  { name: '치킨',      emoji: '🍗', desc: '치킨은 살 안 쪄요, 진짜로',             tags: ['바삭한', '한식', '야식'] },
+  { name: '타코',      emoji: '🌮', desc: '톡톡 튀는 이국의 맛',                   tags: ['이국적', '멕시칸', '간편'] },
+  { name: '샌드위치',  emoji: '🥪', desc: '가볍지만 알찬 한 끼',                   tags: ['가벼운', '양식', '간편'] },
+];
+
+// === 상태 ===
+const state = {
+  picking: false,
+  current: null,
+};
+
+// === DOM ===
+const card = document.getElementById('card');
+const pickBtn = document.getElementById('pickBtn');
+const shareBtn = document.getElementById('shareBtn');
+const dateLabel = document.getElementById('dateLabel');
+const burstLayer = document.getElementById('burstLayer');
+
+// === 화면 렌더링 ===
+function renderDate() {
+  const d = new Date();
+  const days = ['일','월','화','수','목','금','토'];
+  dateLabel.textContent =
+    `${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')} ${days[d.getDay()]}요일`;
+}
+
+function renderIdle() {
+  card.innerHTML = `
+    <div class="text-7xl animate-float">🍽️</div>
+    <p class="mt-6 text-gray-400 text-base leading-relaxed">
+      버튼을 눌러<br/>오늘의 메뉴를 뽑아보세요
+    </p>
+  `;
+}
+
+function renderLoading() {
+  card.innerHTML = `
+    <div class="text-7xl animate-float">🤔</div>
+    <p class="mt-6 text-gray-500 font-medium">고민 중...</p>
+    <div class="flex gap-1.5 mt-3">
+      <span class="loading-dot w-2 h-2 rounded-full bg-orange-400"></span>
+      <span class="loading-dot w-2 h-2 rounded-full bg-orange-400"></span>
+      <span class="loading-dot w-2 h-2 rounded-full bg-orange-400"></span>
+    </div>
+  `;
+}
+
+function renderResult(food) {
+  card.innerHTML = `
+    <div class="animate-pop">
+      <div class="text-[96px] leading-none">${food.emoji}</div>
+      <p class="mt-5 text-sm text-orange-500 font-semibold tracking-wide">오늘의 메뉴는</p>
+      <h2 class="mt-1 text-4xl font-bold tracking-tight">${food.name}</h2>
+      <p class="mt-3 text-gray-500">${food.desc}</p>
+      <div class="flex gap-1.5 mt-5 justify-center flex-wrap">
+        ${food.tags.map(t =>
+          `<span class="px-3 py-1 rounded-full bg-orange-50 text-orange-600 text-xs font-semibold">#${t}</span>`
+        ).join('')}
+      </div>
+    </div>
+  `;
+}
+
+function burstEmoji(emoji) {
+  const rect = card.getBoundingClientRect();
+  const layer = burstLayer;
+  const cx = rect.width / 2;
+  const cy = rect.height / 2;
+
+  for (let i = 0; i < 12; i++) {
+    const span = document.createElement('span');
+    span.textContent = emoji;
+    span.className = 'burst-piece absolute text-2xl select-none';
+    span.style.top = `${cy}px`;
+    span.style.left = `${cx}px`;
+    const angle = (Math.PI * 2 * i) / 12 + Math.random() * 0.4;
+    const dist = 100 + Math.random() * 80;
+    span.style.setProperty('--x', `${Math.cos(angle) * dist}px`);
+    span.style.setProperty('--y', `${Math.sin(angle) * dist}px`);
+    layer.appendChild(span);
+    setTimeout(() => span.remove(), 950);
+  }
+}
+
+function showToast(msg) {
+  const toast = document.createElement('div');
+  toast.className = 'fixed left-1/2 -translate-x-1/2 bottom-8 bg-gray-900 text-white px-5 py-3 rounded-2xl text-sm font-medium shadow-xl z-50 animate-fade-up';
+  toast.textContent = msg;
+  document.body.appendChild(toast);
+  setTimeout(() => {
+    toast.style.transition = 'opacity 0.3s, transform 0.3s';
+    toast.style.opacity = '0';
+    toast.style.transform = 'translate(-50%, 12px)';
+    setTimeout(() => toast.remove(), 300);
+  }, 1800);
+}
+
+// === 로직 ===
+function pickRandom() {
+  let next;
+  do {
+    next = foods[Math.floor(Math.random() * foods.length)];
+  } while (state.current && next.name === state.current.name);
+  return next;
+}
+
+async function pick() {
+  if (state.picking) return;
+  state.picking = true;
+
+  // 1. 카드 흔들림 피드백
+  card.classList.remove('animate-shake');
+  void card.offsetWidth; // reflow → 애니메이션 재시작
+  card.classList.add('animate-shake');
+
+  // 2. 로딩 상태
+  setTimeout(() => renderLoading(), 220);
+
+  // 3. 결과 공개
+  await new Promise(r => setTimeout(r, 1400));
+  const food = pickRandom();
+  state.current = food;
+  renderResult(food);
+  burstEmoji(food.emoji);
+
+  // 4. 버튼 상태 전환
+  pickBtn.innerHTML = '🎲 다른 메뉴로 바꿔줘';
+  if (shareBtn.classList.contains('hidden')) {
+    shareBtn.classList.remove('hidden');
+    shareBtn.classList.add('animate-fade-up');
+  }
+
+  state.picking = false;
+}
+
+async function share() {
+  if (!state.current) return;
+  const { emoji, name, desc } = state.current;
+  const text = `오늘 뭐 먹지? → ${emoji} ${name}\n${desc}`;
+
+  if (navigator.share) {
+    try { await navigator.share({ title: '오늘 뭐 먹지?', text }); }
+    catch (_) { /* 사용자 취소 */ }
+  } else {
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast('복사됐어요! 친구에게 붙여넣기 해보세요 ✨');
+    } catch (_) {
+      showToast('앗, 복사에 실패했어요');
+    }
+  }
+}
+
+// === 이벤트 연결 ===
+pickBtn.addEventListener('click', pick);
+shareBtn.addEventListener('click', share);
+
+// === 시작 ===
+renderDate();
+renderIdle();
+</script>
+
+</body>
+</html>
